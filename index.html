@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dam bareng teman</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Main dam online berdua. Buat link, kirim ke teman, langsung main. Tanpa daftar.">
+<meta property="og:title" content="Main dam yuk!">
+<meta property="og:description" content="Buka link ini, isi nama, langsung main. Tanpa daftar.">
+<meta name="theme-color" content="#17a398">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='47' fill='%23a31219'/%3E%3Ccircle cx='50' cy='50' r='36' fill='%23ef3b3b'/%3E%3Cpath d='M18 56q16-16 32-4t32-6v12q-16 14-32 4t-32 6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --wall:#17a398;--wall2:#0f8a83;--panel:#fff;--ink:#0a2b2e;--mute:#46676a;--line:#c9dedb;
+ --red:#d81f26;--sun:#ffd23f;--dark:#0b4a50;--light:#d9efe9;--wood:#c4692b;--wood2:#8f4517}
+@media(prefers-color-scheme:dark){:root{--wall:#0a3a3d;--wall2:#072c2f;--panel:#0f2628;--ink:#e6f5f2;--mute:#9cbdbb;--line:#27494b}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:24px}
+p{margin:0}
+button,input,a.btn{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+#app{min-height:100%;max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px;align-content:center;
+ grid-template-columns:minmax(0,1fr)}
+#table{width:100%;max-width:min(680px,calc(100vh - 190px));max-width:min(680px,calc(100dvh - 190px));min-width:min(100%,300px);margin:auto;display:grid;gap:10px}
+#side{display:grid;gap:16px;align-content:center;max-width:680px;width:100%;margin:auto}
+@media(min-width:900px){
+ #app{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:40px;padding:24px 32px}
+ #table{max-width:min(720px,calc(100vh - 180px));max-width:min(720px,calc(100dvh - 180px))}
+}
+
+/* papan */
+#frame{position:relative;padding:3.2%;border-radius:14px;background:linear-gradient(160deg,var(--wood),var(--wood2));
+ box-shadow:0 10px 0 var(--wall2),inset 0 3px 0 #e79658,inset 0 -4px 0 #6d310d}
+#board{position:relative;aspect-ratio:1;display:grid;overflow:hidden;border-radius:4px;background:var(--light);box-shadow:0 0 0 3px #5f2a0a}
+.sq{border:0;padding:0;margin:0;background:none;border-radius:0;position:relative}
+.sq.d{background:var(--dark)}
+.sq.last{background:#137a7a}
+.sq.can,.sq.to{cursor:pointer}
+.sq:focus-visible{outline-offset:-4px;z-index:3}
+.sq.to::after{content:"";position:absolute;inset:33%;border-radius:50%;background:var(--sun)}
+#caps{position:absolute;inset:0;pointer-events:none}
+.pc{position:absolute;left:0;top:0;padding:.9%;transition:transform .2s ease-in-out,opacity .2s}
+.pc svg{display:block;width:100%;height:100%;overflow:visible}
+.pc .shade{fill:#04282b;opacity:.55}
+.pc .kr{display:none}.pc.king .kr{display:block}.pc.king .wave{display:none}
+.pc .ring{fill:none;stroke:var(--sun);stroke-width:6;opacity:0}
+.pc.can .ring{opacity:.9;stroke-dasharray:9 7}
+.pc.sel .ring{opacity:1;stroke-dasharray:none;stroke-width:9}
+.pc.hit{opacity:.35}.pc.gone{opacity:0}
+.home #frame{pointer-events:none}
+@media(max-width:899px){
+ .home #table{max-width:680px}
+ .home #frame{height:44vw;max-height:290px;overflow:hidden}
+ .home #board{margin-top:-27%}
+}
+
+/* pemain */
+.pl{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px 4px 6px;border-radius:12px;background:var(--panel);color:var(--ink);border:3px solid transparent}
+.pl svg{width:34px;height:34px;flex:none}
+.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl span{font-size:14px;color:var(--mute);white-space:nowrap}
+.pl i{font-style:normal;font-weight:800;font-size:20px;min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pl.turn{border-color:var(--sun)}
+
+/* panel */
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px;display:grid;gap:16px;box-shadow:0 8px 0 var(--wall2)}
+.card>p{color:var(--mute)}
+label.f{display:grid;gap:6px;font-weight:600}
+input[type=text]{width:100%;height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:transparent}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{font-weight:600;padding:0 0 6px}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;display:grid;place-items:center;min-height:44px;padding:4px 8px;border:2px solid var(--line);border-radius:12px;cursor:pointer;text-align:center}
+.seg input{position:absolute;opacity:0}
+.seg label:has(:checked){border-color:var(--red);background:var(--red);color:#fff;font-weight:600}
+.seg label:has(:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;list-style-position:inside}
+details summary::before{content:"+";font-weight:800;width:1.2em;color:var(--red)}details[open] summary::before{content:"–"}
+summary::-webkit-details-marker{display:none}
+.ck{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.ck small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.btn{display:grid;place-items:center;min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;font-weight:800}
+.btn:hover{border-color:var(--ink)}.btn.go:hover{background:#b8161d;border-color:#b8161d}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 86px}
+.link{display:flex;gap:8px}.link input{flex:1;font-size:16px}
+#msg{font-size:19px;font-weight:800;line-height:1.3;color:var(--ink)}
+#net{font-size:14px}
+.warn{padding:12px 14px;border-radius:12px;background:var(--sun);color:#2a2000;font-size:15px}
+.ask{padding:14px;border-radius:12px;background:var(--sun);color:#2a2000;display:grid;gap:10px;font-weight:600}
+.ask .btn{border-color:#2a2000}
+dialog{border:0;border-radius:18px;padding:22px;max-width:360px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
+dialog p{margin:0 0 16px;font-weight:600;font-size:18px}dialog::backdrop{background:#04282bb0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main id="app" class="home">
+  <section id="table" aria-label="Papan dam">
+    <div class="pl" id="pTop" hidden></div>
+    <div id="frame"><div id="board"></div></div>
+    <div class="pl" id="pBot" hidden></div>
+  </section>
+
+  <section id="side">
+    <!-- beranda -->
+    <form id="home" class="card" hidden>
+      <h1>Main dam bareng teman</h1>
+      <p>Buat link, kirim ke temanmu, langsung main. Tanpa daftar.</p>
+      <label class="f" for="nameH">Namamu
+        <input type="text" id="nameH" maxlength="20" autocomplete="nickname" placeholder="Misalnya: Budi"></label>
+      <fieldset><legend>Kamu pegang</legend><div class="seg">
+        <label><input type="radio" name="side" id="sideR" value="1" checked>Merah</label>
+        <label><input type="radio" name="side" id="sideW" value="-1">Putih</label>
+        <label><input type="radio" name="side" id="sideX" value="0">Acak</label></div></fieldset>
+      <details id="rules"><summary>Atur papan dan aturan main</summary>
+        <fieldset><div class="seg">
+          <label><input type="radio" name="n" id="n8" value="8" checked>8×8, 12 biji</label>
+          <label><input type="radio" name="n" id="n10" value="10">10×10, 20 biji</label></div></fieldset>
+        <label class="ck"><input type="checkbox" id="fly" checked><span>Raja jalan jauh<small>Kalau mati, raja cuma jalan satu kotak</small></span></label>
+        <label class="ck"><input type="checkbox" id="must" checked><span>Wajib makan<small>Kalau bisa makan, harus makan sampai habis</small></span></label>
+        <label class="ck"><input type="checkbox" id="back"><span>Biji biasa boleh makan mundur<small>Jalan biasa tetap hanya maju</small></span></label>
+      </details>
+      <button class="btn go" id="create">Buat link undangan</button>
+      <button class="btn" type="button" id="local">Main berdua di satu HP</button>
+    </form>
+
+    <!-- diundang -->
+    <form id="join" class="card" hidden>
+      <h1>Kamu diajak main dam</h1>
+      <p id="joinInfo">Isi namamu, lalu gabung.</p>
+      <label class="f" for="nameJ">Namamu
+        <input type="text" id="nameJ" maxlength="20" autocomplete="nickname" placeholder="Misalnya: Siti"></label>
+      <button class="btn go" id="doJoin">Gabung main</button>
+    </form>
+
+    <!-- menunggu -->
+    <div id="wait" class="card" hidden>
+      <h2>Kirim link ini ke temanmu</h2>
+      <div class="warn" id="fileWarn" hidden>Halaman ini dibuka dari file di perangkatmu, jadi link-nya belum bisa dibuka orang lain. Unggah dulu ke hosting.</div>
+      <div class="link"><input type="text" id="url" readonly aria-label="Link undangan"><button class="btn" id="copy">Salin</button></div>
+      <div class="row"><a class="btn go" id="wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a><button class="btn" id="share" hidden>Bagikan lainnya</button></div>
+      <p>Permainan mulai otomatis begitu temanmu gabung. Halaman ini boleh ditinggal sebentar, lalu buka lagi.</p>
+      <button class="btn" id="cancel">Batal</button>
+    </div>
+
+    <!-- bermain -->
+    <div id="play" class="card" hidden>
+      <div id="msg" role="status" aria-live="polite"></div>
+      <div class="ask" id="ask" hidden><div id="askT"></div><div class="row"><button class="btn" id="yes">Setuju</button><button class="btn" id="no">Tolak</button></div></div>
+      <button class="btn go" id="stop" hidden>Selesai makan</button>
+      <button class="btn go" id="again" hidden>Main lagi</button>
+      <div class="row"><button class="btn" id="undo">Ulang langkah</button><button class="btn" id="draw">Ajak seri</button><button class="btn" id="resign">Menyerah</button></div>
+      <div class="row"><button class="btn" id="snd" aria-pressed="true">Suara: nyala</button><button class="btn" id="quit">Ke menu</button></div>
+      <p id="net"></p>
+    </div>
+  </section>
+</main>
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="btn go" id="dlgY">Ya</button><button class="btn" id="dlgN">Tidak</button></div></dialog>
+
+<script id="engine">
+/* ---------- aturan dam ----------
+   Papan: array n*n. 1/2 = biji/raja merah (bawah, jalan ke atas, mulai duluan); -1/-2 = putih.
+   rules R: {n, fly: raja jalan jauh, must: wajib makan, back: biji makan mundur} */
+const Dam = {
+  D: [[-1,-1],[-1,1],[1,-1],[1,1]],
+  start(R) {
+    const n = R.n, rows = n / 2 - 1, b = Array(n * n).fill(0);
+    for (let i = 0; i < n * n; i++) {
+      const r = i / n | 0;
+      if ((r + i % n) % 2) b[i] = r < rows ? -1 : r >= n - rows ? 1 : 0;
+    }
+    const p = { R, b, ids: b.map((v, i) => v ? i : -1), side: 1, quiet: 0, seen: {}, last: null };
+    p.seen[Dam.key(p)] = 1;
+    p.legal = Dam.legal(p);
+    return p;
+  },
+  key: p => p.side + ':' + p.b.join(''),
+  caps(b, R, i) {
+    const n = R.n, s = Math.sign(b[i]), king = Math.abs(b[i]) === 2, far = king && R.fly, out = [];
+    const go = (at, path, taken) => {
+      let more = false;
+      for (const [dr, dc] of Dam.D) {
+        if (!king && !R.back && dr !== -s) continue;
+        let r = (at / n | 0) + dr, c = at % n + dc, hit = -1;
+        for (; r >= 0 && c >= 0 && r < n && c < n; r += dr, c += dc) {
+          const j = r * n + c, q = j === i ? 0 : b[j];
+          if (hit < 0) {
+            if (q === 0) { if (far) continue; break; }
+            if (Math.sign(q) === s || taken.includes(j)) break;
+            hit = j;
+          } else {
+            if (q !== 0) break;
+            more = true;
+            const np = [...path, j], nt = [...taken, hit];
+            const crown = !king && r === (s > 0 ? 0 : n - 1); // jadi raja: giliran selesai
+            const cont = !crown && go(j, np, nt);
+            if (!cont || !R.must) out.push({ path: np, caps: nt });
+            if (!far) break;
+          }
+        }
+      }
+      return more;
+    };
+    go(i, [i], []);
+    return out;
+  },
+  steps(b, R, i) {
+    const n = R.n, s = Math.sign(b[i]), king = Math.abs(b[i]) === 2, out = [];
+    for (const [dr, dc] of Dam.D) {
+      if (!king && dr !== -s) continue;
+      let r = (i / n | 0) + dr, c = i % n + dc;
+      for (; r >= 0 && c >= 0 && r < n && c < n && b[r * n + c] === 0; r += dr, c += dc) {
+        out.push({ path: [i, r * n + c], caps: [] });
+        if (!(king && R.fly)) break;
+      }
+    }
+    return out;
+  },
+  legal({ b, R, side }) {
+    const mine = b.map((v, i) => Math.sign(v) === side ? i : -1).filter(i => i >= 0);
+    const caps = mine.flatMap(i => Dam.caps(b, R, i));
+    return R.must && caps.length ? caps : [...caps, ...mine.flatMap(i => Dam.steps(b, R, i))];
+  },
+  play(p, str) {
+    const m = p.legal.find(x => x.path.join('.') === str);
+    if (!m) throw Error('langkah tidak sah: ' + str);
+    const n = p.R.n, b = p.b.slice(), ids = p.ids.slice(), a = m.path[0], z = m.path.at(-1), v = b[a], id = ids[a];
+    b[a] = 0; ids[a] = -1;
+    for (const c of m.caps) { b[c] = 0; ids[c] = -1; }
+    const row = z / n | 0, crown = Math.abs(v) === 1 && row === (v > 0 ? 0 : n - 1);
+    b[z] = crown ? v * 2 : v; ids[z] = id;
+    const quiet = m.caps.length || Math.abs(v) === 1 ? 0 : p.quiet + 1;
+    const q = { R: p.R, b, ids, side: -p.side, quiet, seen: quiet ? { ...p.seen } : {}, last: m };
+    const k = Dam.key(q);
+    q.seen[k] = (q.seen[k] || 0) + 1;
+    q.rep = q.seen[k];
+    q.legal = Dam.legal(q);
+    return q;
+  },
+  replay: (R, moves) => moves.reduce(Dam.play, Dam.start(R)),
+  /* null kalau belum selesai; w: 1 merah, -1 putih, 0 seri */
+  result(p) {
+    if (!p.legal.length) return { w: -p.side, why: p.b.some(v => Math.sign(v) === p.side) ? 'buntu' : 'habis' };
+    if (p.rep >= 3) return { w: 0, why: 'ulang' };
+    if (p.quiet >= 60) return { w: 0, why: 'lama' };
+    return null;
+  }
+};
+</script>
+
+<script id="net-js">
+/* ---------- jaringan ----------
+   Utama: WebRTC langsung antar browser (PeerJS). Cadangan: ntfy.sh, dipakai kalau sambungan
+   langsung gagal (umum di jaringan seluler). Pesan selalu berisi keadaan penuh, jadi pesan
+   dobel atau hilang tidak merusak permainan. */
+const uid = (k = 16) => Array.from(crypto.getRandomValues(new Uint8Array(k)), x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join('');
+
+function Net({ room, id, isHost, version, onMsg, onStatus }) {
+  const topic = 'dam-' + room, RELAY = 'https://ntfy.sh/' + topic;
+  const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  const conns = new Map(), viaRelay = new Set(), seen = new Set();
+  let peer, es, dead = false, relayOk = false, relayFail = false, connecting = 0, pending = null;
+
+  const direct = () => [...conns.values()].filter(c => c.open);
+  const status = () => !dead && onStatus({ direct: direct().length > 0, relay: relayOk, fail: relayFail });
+
+  function receive(m, how) {
+    if (dead || !m || typeof m !== 'object' || m.from === id || typeof m.from !== 'string') return;
+    if (m.n) { if (seen.has(m.n)) return; seen.add(m.n); }
+    how.conn ? viaRelay.delete(how.conn.pid = m.from) : viaRelay.add(m.from);
+    onMsg(m);
+  }
+
+  /* -- langsung -- */
+  function wire(c) {
+    conns.set(c.connectionId, c);
+    c.at = Date.now();
+    const drop = () => { if (conns.delete(c.connectionId)) { if (c.pid) viaRelay.add(c.pid); const was = c.at0; try { c.close(); } catch {} status(); if (was) { connecting = 0; setTimeout(dial, 1000); } } };
+    c.on('open', () => { c.at = c.at0 = Date.now(); status(); onMsg({ t: 'open' }); });
+    c.on('data', m => { c.at = Date.now(); m?.t === 'ping' ? onMsg({ ...m, reply: s => c.open && c.send(s) }) : receive(m, { conn: c }); });
+    c.on('close', drop); c.on('error', drop); c.drop = drop;
+  }
+  function openPeer() {
+    if (dead || !window.Peer) return;
+    if (peer && !peer.destroyed) { if (peer.disconnected) try { peer.reconnect(); } catch {} return; }
+    peer = isHost ? new Peer(topic) : new Peer();
+    peer.on('open', dial);
+    peer.on('connection', c => isHost && wire(c));
+    peer.on('error', e => {
+      if (e.type === 'peer-unavailable') { connecting = 0; for (const c of [...conns.values()]) if (!c.open) c.drop(); }
+      else if (e.type === 'unavailable-id') peer.destroy();
+    });
+  }
+  function dial() {
+    if (isHost || dead || !peer?.open || direct().length || Date.now() - connecting < 12000) return;
+    connecting = Date.now();
+    for (const c of [...conns.values()]) c.drop();
+    const c = peer.connect(topic, { reliable: true, serialization: 'json' });
+    if (c) wire(c);
+  }
+
+  /* -- cadangan -- */
+  function openRelay() {
+    if (dead || (es && es.readyState !== 2)) return;
+    es = new EventSource(RELAY + '/sse?since=12h');
+    es.onopen = () => { relayOk = true; status(); };
+    es.onerror = () => { relayOk = false; status(); };
+    es.onmessage = e => {
+      try {
+        const m = JSON.parse(JSON.parse(e.data).message);
+        if (typeof m.s?.moves === 'string') m.s.moves = m.s.moves.split(' ').filter(Boolean);
+        receive(m, {});
+      } catch {}
+    };
+  }
+  async function post(m, tries = 0) {
+    pending = m.t === 'state' ? m : pending;
+    let ok = false;
+    try {
+      const r = await fetch(RELAY, { method: 'POST', body: JSON.stringify(m, (k, v) => k === 'moves' ? v.join(' ') : v) }); // batas ntfy 4 KB
+      ok = r.ok;
+    } catch {}
+    relayFail = !ok; status();
+    if (ok) { if (pending === m) pending = null; }
+    else if (!dead && !direct().length && (m.t === 'state' ? pending === m : tries < 4)) setTimeout(() => post(m, tries + 1), Math.min(30000, 1500 * 2 ** tries));
+  }
+
+  function send(m) {
+    m = { ...m, from: id, n: uid(10) };
+    const d = direct(), ids = new Set(d.map(c => c.pid));
+    d.forEach(c => c.send(m));
+    // tamu cukup kirim ke tuan rumah; tuan rumah meneruskan ke yang tidak tersambung langsung
+    if (!d.length || (isHost && [...viaRelay].some(x => !ids.has(x)))) post(m);
+  }
+
+  let ticks = 0;
+  const beat = setInterval(() => {
+    if (++ticks % 5 === 0) openRelay();
+    for (const c of [...conns.values()]) {
+      if (c.open) c.send({ t: 'ping', v: version() });
+      if (Date.now() - c.at > (c.open ? 9500 : 15000)) c.drop();
+    }
+    openPeer(); dial();
+  }, 3000);
+  const wake = () => { if (!document.hidden) { openRelay(); openPeer(); dial(); } };
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('online', wake);
+  addEventListener('pagehide', () => conns.forEach(c => { try { c.close(); } catch {} }));
+
+  openRelay();
+  if (window.Peer) openPeer();
+  else { const s = document.createElement('script'); s.src = LIB; s.onload = openPeer; document.head.append(s); }
+
+  return {
+    send, isDirect: () => direct().length > 0,
+    /* ada penonton yang belum menerima pesan dari `from`? */
+    others: from => direct().some(c => c.pid !== from) || (direct().some(c => c.pid === from) && [...viaRelay].some(x => x !== from)),
+    close() { dead = true; clearInterval(beat); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); es?.close(); peer?.destroy(); }
+  };
+}
+</script>
+
+<script id="ui">
+{
+const $ = i => document.getElementById(i);
+const SIDE = { 1: 'Merah', '-1': 'Putih' };
+const store = { get(k, s = localStorage) { try { return JSON.parse(s.getItem(k)); } catch { return null; } },
+                set(k, v, s = localStorage) { try { s.setItem(k, JSON.stringify(v)); } catch {} } };
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- gambar tutup botol ---------- */
+const crimp = Array.from({ length: 168 }, (_, k) => { const a = k / 168 * 2 * Math.PI, r = 46.6 + 2.6 * Math.cos(21 * a); return (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join('L');
+const cap = (id, edge, face, shine, wave) => `<symbol id="${id}" viewBox="0 0 100 100"><path d="M${crimp}Z" fill="${edge}"/><circle cx="50" cy="50" r="37" fill="${face}"/><path d="M50 13a37 37 0 0 1 0 74 44 44 0 0 0 0-74z" fill="${edge}" opacity=".35"/><path d="M22 36a32 32 0 0 1 24-18" fill="none" stroke="${shine}" stroke-width="5" stroke-linecap="round"/></symbol>`;
+$('defs').innerHTML = cap('m', '#a31219', '#ef3b3b', '#ffb3ad') + cap('p', '#a9bcbb', '#ffffff', '#ffffff')
+  + `<symbol id="w" viewBox="0 0 100 100"><path d="M20 55q15-16 30-4t30-6v11q-15 14-30 4t-30 6z"/></symbol>
+     <symbol id="k" viewBox="0 0 100 100"><path d="M24 68 19 34l17 13 14-22 14 22 17-13-5 34z" fill="#ffd23f" stroke="#5a3a00" stroke-width="4" stroke-linejoin="round"/></symbol>`;
+const capSVG = s => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${s > 0 ? 'm' : 'p'}"/><use class="wave" href="#w" fill="${s > 0 ? '#fff' : '#17a398'}"/></svg>`;
+
+/* ---------- keadaan ----------
+   st (disinkronkan): {rev, by, g, R, hostSide, moves[], end, score{h,g}, host{id,name}, guest{id,name}} */
+let mode = null, st = null, pos = null, me = null, isHost = false, room = null, net = null, link = {}, shared = false;
+let pick = [], offer = null, asked = null, joined = false, drawn = -1, busy = 0, sound = store.get('dam:sound') !== false;
+
+const role = () => mode === 'local' ? 'both' : !st ? 'none' : st.host.id === me.id ? 'host' : st.guest?.id === me.id ? 'guest' : 'watch';
+const mySide = () => ({ host: st?.hostSide, guest: -st?.hostSide })[role()] ?? 0;
+const over = () => st.end || Dam.result(pos);
+const nameOf = s => mode === 'local' ? SIDE[s] : (s === st.hostSide ? st.host.name : st.guest?.name) || SIDE[s];
+const canMove = () => st && !over() && (mode === 'local' || (st.guest && mySide() === pos.side));
+
+function valid(s) {
+  try {
+    const R = s.R;
+    if (![s.rev, s.g].every(x => Number.isInteger(x) && x >= 0) || ![8, 10].includes(R.n) || Math.abs(s.hostSide) !== 1) return false;
+    if (typeof s.host.id !== 'string' || (s.guest && typeof s.guest.id !== 'string') || !Array.isArray(s.moves) || s.moves.length > 1000) return false;
+    if (s.end && (![1, -1, 0].includes(s.end.w) || !['menyerah', 'sepakat'].includes(s.end.why))) return false;
+    if (![s.score?.h, s.score?.g].every(x => Number.isFinite(x))) return false;
+    s.R = { n: R.n, fly: !!R.fly, must: !!R.must, back: !!R.back };
+    s.host.name = clean(s.host.name); if (s.guest) s.guest.name = clean(s.guest.name);
+    Dam.replay(s.R, s.moves);
+    return true;
+  } catch { return false; }
+}
+/* revisi lebih besar menang; kalau seri: yang sudah selesai, lalu tuan rumah */
+const newer = (a, b) => !b || a.rev > b.rev || (a.rev === b.rev && a.by !== b.by && (!!a.end !== !!b.end ? !!a.end : a.by === a.host.id));
+
+function save() {
+  if (mode !== 'online') return;
+  const d = { id: me.id, isHost, joined, st };
+  store.set('dam:' + room, d, sessionStorage);
+  if (!shared) store.set('dam:' + room, d);
+}
+function setState(s, animate) {
+  const prev = st, had = pos;
+  st = s; pos = Dam.replay(st.R, st.moves); pick = []; asked = asked?.rev === st.rev ? asked : null; offer = offer?.rev === st.rev ? offer : null;
+  save();
+  const stepped = prev && prev.g === st.g && st.moves.length === prev.moves.length + 1;
+  if (stepped) blip(pos.last.caps.length);
+  if (animate && stepped && had) walk(pos.last); else render();
+}
+function mutate(fn) {
+  const s = structuredClone(st); fn(s); s.rev++; s.by = me.id;
+  setState(s);
+  net?.send({ t: 'state', s: st });
+}
+function blip(caps) {
+  if (!sound) return;
+  try {
+    const a = blip.c ||= new AudioContext(); a.resume();
+    for (let k = 0; k <= Math.min(caps, 3); k++) {
+      const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + k * .09;
+      o.type = 'triangle'; o.frequency.setValueAtTime(k ? 720 : 420, t); o.frequency.exponentialRampToValueAtTime(140, t + .07);
+      g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + .1);
+    }
+  } catch {}
+}
+
+/* ---------- pesan jaringan ---------- */
+const hello = () => net.send({ t: 'hi', name: me.name, join: joined, rev: st?.rev ?? -1 });
+let replyT;
+const replyState = () => { clearTimeout(replyT); replyT = setTimeout(() => st && net?.send({ t: 'state', s: st }), 250); };
+function onMsg(m) {
+  if (m.t === 'open') { if (!isHost) hello(); else if (st.guest) replyState(); return; }
+  if (m.t === 'ping') {
+    if (st && Array.isArray(m.v) && (st.rev > m.v[0] || (st.rev === m.v[0] && st.by !== m.v[1]))) m.reply({ t: 'state', s: st, from: me.id, n: uid(10) });
+    return;
+  }
+  if (m.t === 'hi') {
+    if (!isHost) return;
+    if (m.join === true && !st.guest) mutate(s => { s.guest = { id: m.from, name: clean(m.name) || 'Tamu' }; });
+    else if (!(st.rev === m.rev)) replyState();
+    return;
+  }
+  if (m.t === 'state') {
+    const s = m.s;
+    if (!s || !valid(s) || ![s.host.id, s.guest?.id].includes(m.from) || (st && s.host.id !== st.host.id)) return;
+    if (newer(s, st)) { setState(s, true); if (isHost && net.others(m.from)) net.send({ t: 'state', s: st }); }
+    else if (st.rev > s.rev && ['host', 'guest'].includes(role())) replyState();
+    return;
+  }
+  const opp = role() === 'host' ? st.guest?.id : role() === 'guest' ? st.host.id : null;
+  if (!opp || m.from !== opp || m.rev !== st.rev) return;
+  if (m.t === 'offer' && ['undo', 'draw', 'again'].includes(m.k)) { if (offer?.k === m.k) settle(m.k); else { asked = { k: m.k, rev: m.rev }; render(); } }
+  if (m.t === 'no' && offer?.k === m.k) { offer = { k: m.k, rev: m.rev, no: true }; render(); }
+}
+function settle(k) {
+  if (k === 'draw') mutate(s => { s.end = { w: 0, why: 'sepakat' }; });
+  if (k === 'again') mutate(nextGame);
+  // pemberi izin adalah lawan dari yang minta ulang
+  if (k === 'undo') mutate(s => { s.moves.splice(pos.side === mySide() ? -1 : -2); });
+}
+function nextGame(s) {
+  const r = over(); if (r?.w) s.score[r.w === s.hostSide ? 'h' : 'g']++;
+  s.g++; s.moves = []; s.end = null; if (mode !== 'local') s.hostSide = -s.hostSide;
+}
+function ask(k) {
+  if (mode === 'local') return settle(k);
+  if (asked?.k === k) return settle(k);
+  offer = { k, rev: st.rev }; net.send({ t: 'offer', k, rev: st.rev }); render();
+}
+
+/* ---------- papan ---------- */
+const board = $('board'), caps = document.createElement('div'); caps.id = 'caps';
+let els = new Map(), sqs = [], built = '';
+const view = () => mode === 'online' && mySide() < 0 || (mode === 'online' && role() === 'watch' && st?.hostSide < 0) ? -1 : 1;
+const place = (el, i, n) => { const j = view() < 0 ? n * n - 1 - i : i; el.style.transform = `translate(${j % n * 100}%,${(j / n | 0) * 100}%)`; };
+function build(p, key) {
+  const n = p.R.n; built = key; els = new Map(); sqs = [];
+  board.style.gridTemplate = `repeat(${n},1fr)/repeat(${n},1fr)`; board.replaceChildren(); caps.replaceChildren();
+  for (let v = 0; v < n * n; v++) {
+    const i = view() < 0 ? n * n - 1 - v : v, d = ((i / n | 0) + i % n) % 2, el = document.createElement(d ? 'button' : 'div');
+    el.className = d ? 'sq d' : 'sq'; if (d) { el.type = 'button'; el.onclick = () => tap(i); el.dataset.i = i; }
+    sqs[i] = el; board.append(el);
+  }
+  board.append(caps);
+  Dam.start(p.R).ids.forEach((id, i) => {
+    if (id < 0) return;
+    const el = document.createElement('div'), s = i < n * n / 2 ? -1 : 1;
+    el.className = 'pc'; el.style.width = el.style.height = 100 / n + '%'; el.style.padding = 9 / n + '%';
+    el.innerHTML = capSVG(s).replace('<use', '<circle class="shade" cx="54" cy="57" r="48"/><use').replace('</svg>', '<use class="kr" href="#k"/><circle class="ring" cx="50" cy="50" r="50"/></svg>');
+    els.set(id, el); caps.append(el);
+  });
+}
+function paint(p, interactive) {
+  const n = p.R.n, key = [n, view(), st?.g ?? 0, mode].join();
+  if (key !== built) build(p, key);
+  const cur = pick.at(-1), next = interactive ? new Set(options().map(m => m.path[pick.length])) : new Set();
+  const can = new Set(interactive && pick.length < 2 ? p.legal.map(m => m.path[0]) : []);
+  const hit = new Set(pick.length > 1 ? options()[0]?.caps.slice(0, pick.length - 1) : []);
+  for (const el of els.values()) el.classList.add('gone');
+  p.ids.forEach((id, i) => {
+    if (id < 0) return;
+    const el = els.get(id), sel = i === pick[0];
+    place(el, sel ? cur : i, n);
+    el.className = 'pc' + (Math.abs(p.b[i]) === 2 ? ' king' : '') + (sel ? ' sel' : can.has(i) && !pick.length ? ' can' : '') + (hit.has(i) ? ' hit' : '');
+  });
+  sqs.forEach((el, i) => {
+    if (el.tagName !== 'BUTTON') return;
+    const v = p.b[i], what = v ? `${Math.abs(v) === 2 ? 'raja' : 'biji'} ${SIDE[Math.sign(v)].toLowerCase()}` : 'kosong';
+    el.className = 'sq d' + (p.last && (i === p.last.path[0] || i === p.last.path.at(-1)) ? ' last' : '') + (next.has(i) && pick.length ? ' to' : '') + (can.has(i) ? ' can' : '');
+    el.setAttribute('aria-label', `Baris ${n - (i / n | 0)} kolom ${i % n + 1}, ${what}${pick.length && next.has(i) ? ', bisa ke sini' : ''}`);
+    el.tabIndex = can.has(i) || (pick.length && next.has(i)) ? 0 : -1;
+  });
+}
+const options = () => pos.legal.filter(m => pick.every((x, k) => m.path[k] === x) && m.path.length > pick.length);
+const done = () => pick.length > 1 && pos.legal.find(m => m.path.join() === pick.join());
+function tap(i) {
+  if (!canMove() || busy) return;
+  if (pick.length && options().some(m => m.path[pick.length] === i)) {
+    pick.push(i);
+    if (!options().length) return commit();
+  } else if (pick.length > 1) { if (i === pick.at(-1) && done()) return commit(); else if (!done() || pos.R.must) pick = []; }
+  else pick = pick[0] !== i && pos.legal.some(m => m.path[0] === i) ? [i] : [];
+  render();
+}
+function commit() { const s = pick.join('.'); mutate(x => x.moves.push(s)); }
+async function walk(m) {
+  const turn = ++busy, el = els.get(pos.ids[m.path.at(-1)]);
+  if (el && !matchMedia('(prefers-reduced-motion:reduce)').matches && !document.hidden)
+    for (const i of m.path.slice(1, -1)) { place(el, i, pos.R.n); await sleep(230); if (busy !== turn) return; }
+  busy = 0; render();
+}
+
+/* ---------- tampilan ---------- */
+const WHY = { habis: 'semua biji lawan habis', buntu: 'lawan tidak bisa jalan', menyerah: 'lawan menyerah', ulang: 'posisi yang sama terulang tiga kali', lama: '60 langkah raja tanpa makan', sepakat: 'sepakat seri' };
+const ASK = { draw: n => `${n} mengajak seri.`, undo: n => `${n} minta mengulang langkahnya.`, again: n => `${n} mengajak main lagi.` };
+const WAITING = { draw: 'Ajakan seri terkirim, tunggu jawaban.', undo: 'Permintaan ulang terkirim, tunggu jawaban.', again: 'Ajakan main lagi terkirim, tunggu jawaban.' };
+const NO = { draw: 'Ajakan seri ditolak.', undo: 'Permintaan ulang ditolak.', again: 'Temanmu belum mau main lagi.' };
+const demo = Dam.start({ n: 8, fly: true, must: true, back: false });
+
+function show(id) { for (const x of ['home', 'join', 'wait', 'play']) $(x).hidden = x !== id; $('app').className = id === 'play' || id === 'wait' ? '' : 'home'; }
+function player(el, s) {
+  const r = over(), left = pos.b.filter(v => Math.sign(v) === s).length, h = s === st.hostSide;
+  el.hidden = false; el.className = 'pl' + (!r && pos.side === s ? ' turn' : '');
+  el.innerHTML = capSVG(s) + '<b></b><span></span><i title="Menang"></i>';
+  el.children[1].textContent = nameOf(s) + (mode === 'online' && s === mySide() ? ' (kamu)' : '');
+  el.children[2].textContent = `sisa ${left}`;
+  el.children[3].textContent = st.score[h ? 'h' : 'g'] + (r && r.w === s ? 1 : 0);
+}
+function render() {
+  if (!st) { $('pTop').hidden = $('pBot').hidden = true; const p = pick; pick = []; paint(demo, false); pick = p; return; }
+  if (mode === 'online' && !st.guest) {
+    $('pTop').hidden = $('pBot').hidden = true;
+    if (isHost) show('wait');
+    paint(pos, false); return;
+  }
+  show('play');
+  const v = view(), r = over(), mine = mySide(), w = role() === 'watch', opp = nameOf(-mine);
+  player($('pTop'), -v); player($('pBot'), v);
+  paint(pos, canMove() && !busy);
+
+  let t;
+  if (r) t = r.w === 0 ? `Seri: ${WHY[r.why] || 'selesai'}.` : `${mine === r.w ? 'Kamu menang' : nameOf(r.w) + ' menang'}: ${(mine === -r.w ? WHY[r.why]?.replace('semua biji lawan', 'semua bijimu').replace('lawan tidak', 'kamu tidak').replace('lawan menyerah', 'kamu menyerah') : WHY[r.why]) || 'selesai'}.`;
+  else {
+    const eat = pos.R.must && pos.legal[0].caps.length;
+    t = canMove() && mine ? (pick.length > 1 ? 'Lanjut makan.' : eat ? 'Giliranmu, wajib makan.' : 'Giliranmu.') : `Giliran ${nameOf(pos.side)}${eat ? ', wajib makan' : ''}.`;
+  }
+  if (offer) t += ' ' + (offer.no ? NO : WAITING)[offer.k];
+  if (w) t += ' Kamu menonton.';
+  if ($('msg').textContent !== t) $('msg').textContent = t;
+  document.title = !r && mine && pos.side === mine ? '● Giliranmu | Dam' : 'Dam bareng teman';
+
+  $('ask').hidden = !asked; if (asked) $('askT').textContent = ASK[asked.k](opp);
+  $('stop').hidden = !(pick.length > 1 && done());
+  $('again').hidden = !r || w; $('again').disabled = !!offer && !offer.no;
+  const loc = mode === 'local', off = !!offer && !offer.no;
+  $('undo').hidden = $('draw').hidden = $('resign').hidden = !!r || w;
+  $('draw').textContent = loc ? 'Seri' : 'Ajak seri';
+  $('undo').disabled = off || !st.moves.length || (!loc && !st.moves.some((_, k) => (k % 2 ? -1 : 1) === mine));
+  $('draw').disabled = off;
+  $('snd').textContent = 'Suara: ' + (sound ? 'nyala' : 'mati'); $('snd').setAttribute('aria-pressed', sound);
+  $('net').textContent = loc ? 'Main berdua di perangkat ini.' : link.direct ? 'Tersambung langsung.' : link.fail ? 'Belum tersambung ke temanmu. Dicoba ulang otomatis.' : link.relay ? 'Lewat jalur cadangan. Kalau temanmu sedang menutup halaman, langkahmu menunggu sampai dia buka lagi.' : 'Menyambung ulang…';
+}
+function confirmBox(text, yes) { $('dlgT').textContent = text; $('dlgY').onclick = () => { $('dlg').close(); yes(); }; $('dlgN').onclick = () => $('dlg').close(); $('dlg').showModal(); }
+
+/* ---------- mulai ---------- */
+const readRules = () => ({ n: +document.querySelector('[name=n]:checked').value, fly: $('fly').checked, must: $('must').checked, back: $('back').checked });
+const fresh = (host, side) => ({ rev: 0, by: host.id, g: 0, R: readRules(), hostSide: side, moves: [], end: null, score: { h: 0, g: 0 }, host, guest: null });
+function remember() {
+  store.set('dam:prefs', { ...readRules(), side: document.querySelector('[name=side]:checked').value });
+}
+function connect() {
+  net = Net({ room, id: me.id, isHost, version: () => [st?.rev ?? -1, st?.by], onMsg, onStatus: s => { link = s; if (st) render(); } });
+}
+const invite = () => location.href.split('#')[0] + '#' + room;
+function showWait() {
+  const u = invite(), text = `Main dam yuk! Buka link ini: ${u}`;
+  $('url').value = u; $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  $('fileWarn').hidden = location.protocol !== 'file:';
+  $('share').hidden = !navigator.share; $('share').onclick = () => navigator.share({ title: 'Main dam yuk!', text: 'Main dam yuk!', url: u }).catch(() => {});
+}
+function goHome() { net?.close(); net = null; st = pos = null; mode = null; history.replaceState(null, '', location.pathname + location.search); location.reload(); }
+
+/* satu identitas hanya boleh aktif di satu tab, supaya link bisa dicoba di tab lain */
+const lock = id => new Promise(ok => {
+  if (!navigator.locks) return ok(true);
+  const t = new AbortController(); setTimeout(() => t.abort(), 700);
+  navigator.locks.request('dam:' + id, { signal: t.signal }, () => { ok(true); return new Promise(() => {}); }).catch(() => ok(false));
+});
+
+async function boot() {
+  const name = store.get('dam:name') || ''; $('nameH').value = $('nameJ').value = name;
+  const p = store.get('dam:prefs');
+  if (p) { $(p.n === 10 ? 'n10' : 'n8').checked = true; for (const k of ['fly', 'must', 'back']) $(k).checked = !!p[k]; $({ 1: 'sideR', '-1': 'sideW' }[p.side] || 'sideX').checked = true; }
+  render();
+  const h = location.hash.slice(1);
+  if (!/^[a-z0-9]{12,40}$/.test(h)) return show('home');
+  room = h; mode = 'online';
+  let d = store.get('dam:' + room, sessionStorage) || store.get('dam:' + room);
+  if (d && !(await lock(d.id))) { d = null; shared = true; }
+  if (d?.st && !valid(d.st)) d.st = null;
+  me = { id: d?.id || uid(), name }; if (!d) lock(me.id);
+  if (d && (d.isHost ? d.st : d.joined)) {
+    isHost = d.isHost; joined = d.joined; if (d.st) { st = d.st; pos = Dam.replay(st.R, st.moves); }
+    if (isHost) showWait(); else if (!st) waitingHost();
+    connect(); render(); if (!isHost) lateHello(); return;
+  }
+  show('join');
+}
+/* beri waktu sambungan langsung dulu, baru pakai jalur cadangan */
+const lateHello = () => setTimeout(() => { if (net && !net.isDirect()) hello(); }, 4000);
+function waitingHost() {
+  show('join'); $('doJoin').disabled = true; $('doJoin').textContent = 'Menyambung…';
+  $('joinInfo').textContent = 'Menghubungi temanmu. Kalau lama, minta dia membuka lagi halaman dam-nya.';
+}
+
+$('home').onsubmit = async e => {
+  e.preventDefault(); remember();
+  me = { id: uid(), name: clean($('nameH').value) || 'Tuan rumah' }; store.set('dam:name', clean($('nameH').value));
+  const c = +document.querySelector('[name=side]:checked').value || (crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 1 : -1);
+  room = uid(20); mode = 'online'; isHost = joined = true; lock(me.id);
+  history.replaceState(null, '', '#' + room); showWait(); connect(); setState(fresh({ ...me }, c));
+};
+$('local').onclick = () => { remember(); mode = 'local'; me = { id: 'lokal', name: '' }; setState({ ...fresh({ ...me }, 1), guest: { id: 'lokal2', name: '' } }); };
+$('join').onsubmit = e => {
+  e.preventDefault(); me.name = clean($('nameJ').value) || 'Tamu'; store.set('dam:name', clean($('nameJ').value));
+  joined = true; waitingHost(); save(); connect(); lateHello();
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('url').value); } catch { $('url').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Tersalin'; setTimeout(() => $('copy').textContent = 'Salin', 1800);
+};
+$('url').onfocus = e => e.target.select();
+$('cancel').onclick = goHome;
+$('stop').onclick = () => done() && commit();
+$('undo').onclick = () => { if (mode === 'local') { pick = []; mutate(s => { s.moves.pop(); }); } else ask('undo'); };
+$('draw').onclick = () => ask('draw');
+$('again').onclick = () => ask('again');
+$('resign').onclick = () => confirmBox('Yakin mau menyerah?', () => { if (!over()) mutate(s => { s.end = { w: -(mode === 'local' ? pos.side : mySide()), why: 'menyerah' }; }); });
+$('yes').onclick = () => asked && settle(asked.k);
+$('no').onclick = () => { if (asked) { net.send({ t: 'no', k: asked.k, rev: asked.rev }); asked = null; render(); } };
+$('snd').onclick = () => { sound = !sound; store.set('dam:sound', sound); render(); };
+$('quit').onclick = () => over() || role() === 'watch' ? goHome() : confirmBox(mode === 'local' ? 'Tinggalkan permainan ini?' : 'Tinggalkan permainan? Kamu bisa kembali lewat link yang sama.', goHome);
+addEventListener('hashchange', () => location.reload());
+boot();
+}
+</script>
+</body>
+</html>
