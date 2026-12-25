@@ -617,7 +617,9 @@ function connect() {
 }
 const invite = () => location.href.split('#')[0] + '#' + room;
 function showWait() {
-  const u = invite(), text = `Main dam yuk! Buka link ini: ${u}`;
+  // raw.githack.com menampilkan halaman konfirmasi berbahasa Inggris sebelum game terbuka
+  const u = invite(), hint = /githack\.com$/.test(location.hostname) ? '\n\nKalau muncul tulisan "One more step", tekan tombol merah "Open the page".' : '';
+  const text = `Main dam yuk! Buka link ini: ${u}${hint}`;
   $('url').value = u; $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
   $('fileWarn').hidden = location.protocol !== 'file:';
   $('share').hidden = !navigator.share; $('share').onclick = () => navigator.share({ title: 'Main dam yuk!', text: 'Main dam yuk!', url: u }).catch(() => {});
