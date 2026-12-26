@@ -10,7 +10,7 @@ Kalau muncul halaman "One more step", tekan tombol merah **Open the page**.
 
 - Undangan lewat link, orang ketiga bisa menonton
 - Papan 8×8 atau 10×10
-- Aturan bisa diatur: raja jalan jauh, wajib makan, biji makan mundur
+- Aturan bisa diatur: raja jalan jauh, wajib makan, biji makan ke belakang (saat menyambung, selalu, atau tidak boleh)
 - Ulang langkah, ajak seri, menyerah, dan main lagi dengan warna bertukar
 - Permainan berlanjut setelah halaman di-refresh
 - Mode berdua di satu HP

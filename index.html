@@ -49,7 +49,8 @@ button,input,a.btn{font:inherit;color:inherit}
 .pc{position:absolute;left:0;top:0;padding:.9%;transition:transform .2s ease-in-out,opacity .2s}
 .pc svg{display:block;width:100%;height:100%;overflow:visible}
 .pc .shade{fill:#04282b;opacity:.55}
-.pc .kr{display:none}.pc.king .kr{display:block}.pc.king .wave{display:none}
+.pc .kr{display:none}.pc.king .kr{display:block;transform-origin:50% 50%;animation:naik .5s}.pc.king .mn,.pc.king .wave{display:none}
+@keyframes naik{0%{transform:scale(.4) rotate(-40deg)}60%{transform:scale(1.25)}100%{transform:none}}
 .pc .ring{fill:none;stroke:var(--sun);stroke-width:6;opacity:0}
 .pc.can .ring{opacity:.9;stroke-dasharray:9 7}
 .pc.sel .ring{opacity:1;stroke-dasharray:none;stroke-width:9}
@@ -67,6 +68,7 @@ button,input,a.btn{font:inherit;color:inherit}
 .pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl span{font-size:14px;color:var(--mute);white-space:nowrap}
 .pl i{font-style:normal;font-weight:800;font-size:20px;min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pl span svg{width:26px;height:26px;vertical-align:middle;margin:-4px 2px 0 8px}
 .pl.turn{border-color:var(--sun)}
 
 /* panel */
@@ -78,6 +80,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
 legend{font-weight:600;padding:0 0 6px}
 .seg{display:flex;gap:8px}
 .seg label{flex:1;display:grid;place-items:center;min-height:44px;padding:4px 8px;border:2px solid var(--line);border-radius:12px;cursor:pointer;text-align:center}
+.seg.first{flex-wrap:wrap}.seg.first label:first-child{flex:1 0 100%}
 .seg input{position:absolute;opacity:0}
 .seg label:has(:checked){border-color:var(--red);background:var(--red);color:#fff;font-weight:600}
 .seg label:has(:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
@@ -100,7 +103,7 @@ summary::-webkit-details-marker{display:none}
 .ask .btn{border-color:#2a2000}
 dialog{border:0;border-radius:18px;padding:22px;max-width:360px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
 dialog p{margin:0 0 16px;font-weight:600;font-size:18px}dialog::backdrop{background:#04282bb0}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -130,7 +133,10 @@ dialog p{margin:0 0 16px;font-weight:600;font-size:18px}dialog::backdrop{backgro
           <label><input type="radio" name="n" id="n10" value="10">10×10, 20 biji</label></div></fieldset>
         <label class="ck"><input type="checkbox" id="fly" checked><span>Raja jalan jauh<small>Kalau mati, raja cuma jalan satu kotak</small></span></label>
         <label class="ck"><input type="checkbox" id="must" checked><span>Wajib makan<small>Kalau bisa makan, harus makan sampai habis</small></span></label>
-        <label class="ck"><input type="checkbox" id="back"><span>Biji biasa boleh makan mundur<small>Jalan biasa tetap hanya maju</small></span></label>
+        <fieldset><legend>Biji biasa makan ke belakang</legend><div class="seg first">
+          <label><input type="radio" name="back" id="back1" value="1" checked>Boleh, saat makan menyambung</label>
+          <label><input type="radio" name="back" id="back2" value="2">Selalu boleh</label>
+          <label><input type="radio" name="back" id="back0" value="0">Tidak boleh</label></div></fieldset>
       </details>
       <button class="btn go" id="create">Buat link undangan</button>
       <button class="btn" type="button" id="local">Main berdua di satu HP</button>
@@ -172,7 +178,7 @@ dialog p{margin:0 0 16px;font-weight:600;font-size:18px}dialog::backdrop{backgro
 <script id="engine">
 /* ---------- aturan dam ----------
    Papan: array n*n. 1/2 = biji/raja merah (bawah, jalan ke atas, mulai duluan); -1/-2 = putih.
-   rules R: {n, fly: raja jalan jauh, must: wajib makan, back: biji makan mundur} */
+   rules R: {n, fly: raja jalan jauh, must: wajib makan, back: biji makan mundur, 0 tidak, 1 hanya saat menyambung, 2 selalu} */
 const Dam = {
   D: [[-1,-1],[-1,1],[1,-1],[1,1]],
   start(R) {
@@ -192,7 +198,7 @@ const Dam = {
     const go = (at, path, taken) => {
       let more = false;
       for (const [dr, dc] of Dam.D) {
-        if (!king && !R.back && dr !== -s) continue;
+        if (!king && dr !== -s && !(R.back === 2 || (R.back === 1 && path.length > 1))) continue;
         let r = (at / n | 0) + dr, c = at % n + dc, hit = -1;
         for (; r >= 0 && c >= 0 && r < n && c < n; r += dr, c += dc) {
           const j = r * n + c, q = j === i ? 0 : b[j];
@@ -204,8 +210,7 @@ const Dam = {
             if (q !== 0) break;
             more = true;
             const np = [...path, j], nt = [...taken, hit];
-            const crown = !king && r === (s > 0 ? 0 : n - 1); // jadi raja: giliran selesai
-            const cont = !crown && go(j, np, nt);
+            const cont = go(j, np, nt);
             if (!cont || !R.must) out.push({ path: np, caps: nt });
             if (!far) break;
           }
@@ -239,7 +244,8 @@ const Dam = {
     const n = p.R.n, b = p.b.slice(), ids = p.ids.slice(), a = m.path[0], z = m.path.at(-1), v = b[a], id = ids[a];
     b[a] = 0; ids[a] = -1;
     for (const c of m.caps) { b[c] = 0; ids[c] = -1; }
-    const row = z / n | 0, crown = Math.abs(v) === 1 && row === (v > 0 ? 0 : n - 1);
+    // menyentuh baris ujung, walau lalu lanjut makan mundur, tetap jadi raja di akhir langkah
+    const crown = Math.abs(v) === 1 && m.path.slice(1).some(x => (x / n | 0) === (v > 0 ? 0 : n - 1));
     b[z] = crown ? v * 2 : v; ids[z] = id;
     const quiet = m.caps.length || Math.abs(v) === 1 ? 0 : p.quiet + 1;
     const q = { R: p.R, b, ids, side: -p.side, quiet, seen: quiet ? { ...p.seen } : {}, last: m };
@@ -384,9 +390,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- gambar tutup botol ---------- */
 const crimp = Array.from({ length: 168 }, (_, k) => { const a = k / 168 * 2 * Math.PI, r = 46.6 + 2.6 * Math.cos(21 * a); return (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join('L');
 const cap = (id, edge, face, shine, wave) => `<symbol id="${id}" viewBox="0 0 100 100"><path d="M${crimp}Z" fill="${edge}"/><circle cx="50" cy="50" r="37" fill="${face}"/><path d="M50 13a37 37 0 0 1 0 74 44 44 0 0 0 0-74z" fill="${edge}" opacity=".35"/><path d="M22 36a32 32 0 0 1 24-18" fill="none" stroke="${shine}" stroke-width="5" stroke-linecap="round"/></symbol>`;
+const king = (id, edge, face, shine, crown, line) => `<symbol id="${id}" viewBox="0 0 100 100"><path d="M${crimp}Z" fill="${edge}"/><circle cx="50" cy="50" r="40" fill="${face}"/><path d="M19 40a33 33 0 0 1 26-23" fill="none" stroke="${shine}" stroke-width="5" stroke-linecap="round"/><path d="M25 72 17 34l19 14 14-26 14 26 19-14-8 38z" fill="${crown}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/></symbol>`;
 $('defs').innerHTML = cap('m', '#a31219', '#ef3b3b', '#ffb3ad') + cap('p', '#a9bcbb', '#ffffff', '#ffffff')
   + `<symbol id="w" viewBox="0 0 100 100"><path d="M20 55q15-16 30-4t30-6v11q-15 14-30 4t-30 6z"/></symbol>
-     <symbol id="k" viewBox="0 0 100 100"><path d="M24 68 19 34l17 13 14-22 14 22 17-13-5 34z" fill="#ffd23f" stroke="#5a3a00" stroke-width="4" stroke-linejoin="round"/></symbol>`;
+     ${king('rm', '#a31219', '#ffc400', '#ffe98a', '#c40d16', '#fff')}${king('rp', '#ffffff', '#7a1fe0', '#b985ff', '#ffffff', '#3a0a78')}`;
+const kingSVG = s => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${s > 0 ? 'rm' : 'rp'}"/></svg>`;
 const capSVG = s => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${s > 0 ? 'm' : 'p'}"/><use class="wave" href="#w" fill="${s > 0 ? '#fff' : '#17a398'}"/></svg>`;
 
 /* ---------- keadaan ----------
@@ -407,7 +415,7 @@ function valid(s) {
     if (typeof s.host.id !== 'string' || (s.guest && typeof s.guest.id !== 'string') || !Array.isArray(s.moves) || s.moves.length > 1000) return false;
     if (s.end && (![1, -1, 0].includes(s.end.w) || !['menyerah', 'sepakat'].includes(s.end.why))) return false;
     if (![s.score?.h, s.score?.g].every(x => Number.isFinite(x))) return false;
-    s.R = { n: R.n, fly: !!R.fly, must: !!R.must, back: !!R.back };
+    s.R = { n: R.n, fly: !!R.fly, must: !!R.must, back: R.back === true ? 2 : [1, 2].includes(R.back) ? R.back : 0 }; // true/false: room versi lama
     s.host.name = clean(s.host.name); if (s.guest) s.guest.name = clean(s.guest.name);
     Dam.replay(s.R, s.moves);
     return true;
@@ -510,7 +518,7 @@ function build(p, key) {
     if (id < 0) return;
     const el = document.createElement('div'), s = i < n * n / 2 ? -1 : 1;
     el.className = 'pc'; el.style.width = el.style.height = 100 / n + '%'; el.style.padding = 9 / n + '%';
-    el.innerHTML = capSVG(s).replace('<use', '<circle class="shade" cx="54" cy="57" r="48"/><use').replace('</svg>', '<use class="kr" href="#k"/><circle class="ring" cx="50" cy="50" r="50"/></svg>');
+    el.innerHTML = capSVG(s).replace('<use', '<circle class="shade" cx="54" cy="57" r="48"/><use class="mn"').replace('</svg>', `<use class="kr" href="#${s > 0 ? 'rm' : 'rp'}"/><circle class="ring" cx="50" cy="50" r="50"/></svg>`);
     els.set(id, el); caps.append(el);
   });
 }
@@ -559,7 +567,7 @@ const WHY = { habis: 'semua biji lawan habis', buntu: 'lawan tidak bisa jalan', 
 const ASK = { draw: n => `${n} mengajak seri.`, undo: n => `${n} minta mengulang langkahnya.`, again: n => `${n} mengajak main lagi.` };
 const WAITING = { draw: 'Ajakan seri terkirim, tunggu jawaban.', undo: 'Permintaan ulang terkirim, tunggu jawaban.', again: 'Ajakan main lagi terkirim, tunggu jawaban.' };
 const NO = { draw: 'Ajakan seri ditolak.', undo: 'Permintaan ulang ditolak.', again: 'Temanmu belum mau main lagi.' };
-const demo = Dam.start({ n: 8, fly: true, must: true, back: false });
+const demo = Dam.start({ n: 8, fly: true, must: true, back: 1 });
 
 function show(id) { for (const x of ['home', 'join', 'wait', 'play']) $(x).hidden = x !== id; $('app').className = id === 'play' || id === 'wait' ? '' : 'home'; }
 function player(el, s) {
@@ -567,7 +575,8 @@ function player(el, s) {
   el.hidden = false; el.className = 'pl' + (!r && pos.side === s ? ' turn' : '');
   el.innerHTML = capSVG(s) + '<b></b><span></span><i title="Menang"></i>';
   el.children[1].textContent = nameOf(s) + (mode === 'online' && s === mySide() ? ' (kamu)' : '');
-  el.children[2].textContent = `sisa ${left}`;
+  const kings = pos.b.filter(v => v === 2 * s).length;
+  el.children[2].innerHTML = `sisa ${left}` + (kings ? `${kingSVG(s)}<b>${kings}</b> raja` : '');
   el.children[3].textContent = st.score[h ? 'h' : 'g'] + (r && r.w === s ? 1 : 0);
 }
 function render() {
@@ -607,7 +616,7 @@ function render() {
 function confirmBox(text, yes) { $('dlgT').textContent = text; $('dlgY').onclick = () => { $('dlg').close(); yes(); }; $('dlgN').onclick = () => $('dlg').close(); $('dlg').showModal(); }
 
 /* ---------- mulai ---------- */
-const readRules = () => ({ n: +document.querySelector('[name=n]:checked').value, fly: $('fly').checked, must: $('must').checked, back: $('back').checked });
+const readRules = () => ({ n: +document.querySelector('[name=n]:checked').value, fly: $('fly').checked, must: $('must').checked, back: +document.querySelector('[name=back]:checked').value });
 const fresh = (host, side) => ({ rev: 0, by: host.id, g: 0, R: readRules(), hostSide: side, moves: [], end: null, score: { h: 0, g: 0 }, host, guest: null });
 function remember() {
   store.set('dam:prefs', { ...readRules(), side: document.querySelector('[name=side]:checked').value });
@@ -636,7 +645,7 @@ const lock = id => new Promise(ok => {
 async function boot() {
   const name = store.get('dam:name') || ''; $('nameH').value = $('nameJ').value = name;
   const p = store.get('dam:prefs');
-  if (p) { $(p.n === 10 ? 'n10' : 'n8').checked = true; for (const k of ['fly', 'must', 'back']) $(k).checked = !!p[k]; $({ 1: 'sideR', '-1': 'sideW' }[p.side] || 'sideX').checked = true; }
+  if (p) { $(p.n === 10 ? 'n10' : 'n8').checked = true; for (const k of ['fly', 'must']) $(k).checked = !!p[k]; $('back' + (p.back === true ? 2 : p.back === false ? 1 : p.back ?? 1)).checked = true; $({ 1: 'sideR', '-1': 'sideW' }[p.side] || 'sideX').checked = true; }
   render();
   const h = location.hash.slice(1);
   if (!/^[a-z0-9]{12,40}$/.test(h)) return show('home');
