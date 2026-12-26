@@ -2,7 +2,7 @@
 
 Game dam (checkers) untuk dua orang di browser. Buat link, kirim ke teman, langsung main. Tanpa daftar.
 
-**Main:** https://raw.githack.com/nandotimeless-cmd/dam/main/index.html
+**Main:** https://raw.githack.com/nandotimeless-cmd/dam/refs/heads/main/index.html
 
 Kalau muncul halaman "One more step", tekan tombol merah **Open the page**.
 
